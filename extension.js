@@ -70,7 +70,7 @@ let SimpleMessage = GObject.registerClass(
     { GTypeName: "SimpleMessage" },
     class SimpleMessage extends PanelMenu.Button {
         _init(extensionObject) {
-            super._init(/*St.Align.START*/);
+            super._init(0.0, "Simple Message", true);
             const [major] = Config.PACKAGE_VERSION.split(".");
             const shellVersion = Number.parseInt(major);
             this._settings = extensionObject.getSettings();
@@ -134,11 +134,19 @@ let SimpleMessage = GObject.registerClass(
                     this._moveMessage.bind(this),
                 ),
             ];
-            this.connect("button-press-event", () => {
+            const launchCommand = () => {
                 if (this.command) {
                     GLib.spawn_command_line_async(this.command);
                 }
-            });
+            };
+            if (shellVersion >= 50) {
+                const clickGesture = new Clutter.ClickGesture();
+                clickGesture.set_recognize_on_press(true);
+                clickGesture.connect("recognize", launchCommand);
+                this.add_action(clickGesture);
+            } else {
+                this.connect("button-press-event", launchCommand);
+            }
         }
 
         destroy() {
